@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CookBook Pro</title>
+
+<style>
+body {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    background: linear-gradient(135deg,#f3ede7,#e4d8cc);
+    margin:0;
+    padding:20px;
+}
+
+h1 {
+    text-align:center;
+    color:#4e3f34;
+}
+
+.container {
+    max-width:1000px;
+    margin:auto;
+}
+
+.card {
+    background:rgba(255,255,255,0.7);
+    backdrop-filter:blur(15px);
+    padding:20px;
+    border-radius:20px;
+    margin-bottom:20px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.1);
+}
+
+input, textarea, select {
+    width:100%;
+    padding:10px;
+    margin-top:8px;
+    border-radius:12px;
+    border:none;
+}
+
+button {
+    margin-top:10px;
+    padding:10px;
+    border:none;
+    border-radius:12px;
+    background:#c4a484;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover {
+    background:#a88567;
+}
+
+.recipe-grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+    gap:20px;
+}
+
+.recipe-card {
+    background:white;
+    border-radius:20px;
+    overflow:hidden;
+    box-shadow:0 8px 20px rgba(0,0,0,0.1);
+    transition:0.3s;
+}
+
+.recipe-card:hover {
+    transform:translateY(-5px);
+}
+
+.recipe-card img {
+    width:100%;
+    height:180px;
+    object-fit:cover;
+}
+
+.recipe-content {
+    padding:15px;
+}
+
+.badge {
+    display:inline-block;
+    background:#f0e6dc;
+    padding:4px 8px;
+    border-radius:8px;
+    font-size:12px;
+    margin-right:5px;
+}
+
+.favorite {
+    float:right;
+    cursor:pointer;
+    font-size:20px;
+}
+
+.search {
+    margin-bottom:20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h1>🍳 CookBook Pro</h1>
+
+<div class="card">
+<input type="text" id="title" placeholder="Nom de la recette">
+<input type="text" id="time" placeholder="Temps (ex: 45 min)">
+<select id="difficulty">
+<option value="">Difficulté</option>
+<option>Facile</option>
+<option>Moyen</option>
+<option>Difficile</option>
+</select>
+
+<select id="category">
+<option value="">Catégorie</option>
+<option>Dessert</option>
+<option>Plat</option>
+<option>Entrée</option>
+<option>Healthy</option>
+</select>
+
+<input type="file" id="image">
+
+<h3>Ingrédients</h3>
+<div id="ingredients"></div>
+<button onclick="addIngredient()">+ Ajouter ingrédient</button>
+
+<h3>Étapes</h3>
+<textarea id="steps" rows="3"></textarea>
+
+<button onclick="addRecipe()">Ajouter la recette</button>
+</div>
+
+<input class="search" type="text" id="search" placeholder="🔍 Rechercher..." oninput="displayRecipes()">
+
+<div class="recipe-grid" id="recipes"></div>
+</div>
+
+<script>
+let recipes = JSON.parse(localStorage.getItem("recipes")) || [];
+
+function save(){
+localStorage.setItem("recipes",JSON.stringify(recipes));
+}
+
+function addIngredient(){
+let input=document.createElement("input");
+input.placeholder="Ingrédient";
+document.getElementById("ingredients").appendChild(input);
+}
+
+function addRecipe(){
+let title=document.getElementById("title").value;
+let time=document.getElementById("time").value;
+let difficulty=document.getElementById("difficulty").value;
+let category=document.getElementById("category").value;
+let steps=document.getElementById("steps").value;
+let imageFile=document.getElementById("image").files[0];
+
+let ingredients=[...document.querySelectorAll("#ingredients input")]
+.map(i=>i.value).filter(i=>i);
+
+if(!title) return;
+
+if(imageFile){
+let reader=new FileReader();
+reader.onload=function(e){
+recipes.push({
+title,time,difficulty,category,ingredients,steps,
+image:e.target.result,
+favorite:false
+});
+save();
+displayRecipes();
+};
+reader.readAsDataURL(imageFile);
+}else{
+recipes.push({
+title,time,difficulty,category,ingredients,steps,
+image:"",
+favorite:false
+});
+save();
+displayRecipes();
+}
+}
+
+function toggleFavorite(index){
+recipes[index].favorite=!recipes[index].favorite;
+save();
+displayRecipes();
+}
+
+function deleteRecipe(index){
+recipes.splice(index,1);
+save();
+displayRecipes();
+}
+
+function displayRecipes(){
+let container=document.getElementById("recipes");
+let search=document.getElementById("search").value.toLowerCase();
+container.innerHTML="";
+
+recipes
+.filter(r=>r.title.toLowerCase().includes(search))
+.forEach((r,index)=>{
+container.innerHTML+=`
+<div class="recipe-card">
+${r.image?`<img src="${r.image}">`:""}
+<div class="recipe-content">
+<span class="favorite" onclick="toggleFavorite(${index})">
+${r.favorite?"❤️":"🤍"}
+</span>
+<h3>${r.title}</h3>
+<span class="badge">${r.time}</span>
+<span class="badge">${r.difficulty}</span>
+<span class="badge">${r.category}</span>
+<h4>Ingrédients</h4>
+<ul>${r.ingredients.map(i=>`<li>${i}</li>`).join("")}</ul>
+<p>${r.steps}</p>
+<button onclick="deleteRecipe(${index})">Supprimer</button>
+</div>
+</div>
+`;
+});
+}
+
+displayRecipes();
+</script>
+
+</body>
+</html>
